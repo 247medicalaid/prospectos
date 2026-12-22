@@ -773,6 +773,9 @@ h1,h2,h3{font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;letter-spaci
           <select class="f-input" id="f-st" onchange="renderP()" style="width:140px">
             <option value="">All</option><option value="no">Not visited</option><option value="si">With visits</option>
           </select>
+          <select class="f-input" id="f-src" onchange="renderP()" style="width:150px">
+            <option value="">All sources</option><option>Business card</option><option>Google Maps</option><option>LinkedIn</option><option>Manual</option><option value="-">No source</option>
+          </select>
           <select class="f-input" id="f-sort" onchange="renderP()" style="width:165px">
             <option value="nombre">Sort: Name A-Z</option>
             <option value="ciudad">Sort: City A-Z</option>
@@ -903,6 +906,7 @@ h1,h2,h3{font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;letter-spaci
         <div class="form-group"><label class="form-label">Rating (1-5)</label><input class="form-control" type="number" id="fp-r" placeholder="4.5" min="0" max="5" step="0.1" inputmode="decimal"></div>
       </div>
       <!-- Notes -->
+      <div class="form-row"><div class="form-group"><label class="form-label">Source</label><select class="form-control" id="fp-o"><option value="">No source</option><option>Business card</option><option>Google Maps</option><option>LinkedIn</option><option>Manual</option></select></div></div>
       <div class="form-row"><div class="form-group form-full"><label class="form-label">Notes</label><textarea class="form-control" id="fp-no" placeholder="Additional info about the practice..."></textarea></div></div>
     </div>
     <div class="modal-foot"><button class="btn btn-ghost" onclick="cm('m-p')">Cancel</button><button class="btn btn-primary" onclick="saveP()" id="btn-sp">Save Office</button></div>
@@ -1547,14 +1551,16 @@ function renderDash(){
 }
 
 function renderP(){
-  var sr=(g('f-s').value||'').toLowerCase(),cf=(g('f-c')||{value:''}).value,sf=g('f-st').value,zf=(g('f-zip').value||'').trim(),ag=g('f-agent').value,sort=g('f-sort').value;
+  var sr=(g('f-s').value||'').toLowerCase(),cf=(g('f-c')||{value:''}).value,sf=g('f-st').value,zf=(g('f-zip').value||'').trim(),ag=g('f-agent').value,sort=g('f-sort').value,of=(g('f-src')||{value:''}).value;
   var ps=S.prosp.filter(function(p){
     if(S.user&&S.user.rol!=='admin'&&S.user.ciudades&&S.user.ciudades.length&&!S.user.ciudades.includes(p.ciudad))return false;
     // Se incluyen ciudad y direccion: buscar 'Spring Hill' debe traer las
     // oficinas de esa ciudad, no solo las que la llevan en el nombre.
-    if(sr&&!([p.nombre,p.doctores,p.telefono,p.email,p.manager,p.zipcode,p.telDoctor,p.telManager,p.ciudad,p.direccion].join(' ')).toLowerCase().includes(sr))return false;
+    if(sr&&!([p.nombre,p.doctores,p.telefono,p.email,p.manager,p.zipcode,p.telDoctor,p.telManager,p.ciudad,p.direccion,p.origen].join(' ')).toLowerCase().includes(sr))return false;
     if(cf&&p.ciudad!==cf)return false;
     if(zf&&!String(p.zipcode||'').startsWith(zf))return false;
+    if(of==='-'&&p.origen)return false;
+    if(of&&of!=='-'&&p.origen!==of)return false;
     var vs=S.vis.filter(function(v){return v.prospectId===p.id;});
     if(sf==='no'&&vs.length)return false;
     if(sf==='si'&&!vs.length)return false;
@@ -1581,7 +1587,7 @@ function renderP(){
   // Desktop
   window._idsVisibles = ps.map(function(p){return p.id;});
   var _sa=g('sel-todos'); if(_sa) _sa.checked=false;
-  g('tb-p').innerHTML=ps.length?ps.map(function(p){var vs=S.vis.filter(function(v){return v.prospectId===p.id;});var st='★'.repeat(Math.round(p.rating||0))+'☆'.repeat(5-Math.round(p.rating||0));return'<tr><td>'+casillaDe(p)+'</td><td><span style="cursor:pointer;color:#0E86B4" onclick="openD(\''+p.id+'\')">'+x(p.nombre)+'</span>'+marcaEmail(p.id)+'</td><td><span class="badge badge-b">'+x(p.ciudad)+'</span></td><td class="mono">'+x(p.zipcode||'—')+'</td><td style="color:var(--text2)">'+x(p.doctores||'—')+'</td><td class="mono">'+x(p.telefono||'—')+'</td><td><span class="stars">'+st+'</span> <span style="font-size:13px;color:var(--text3)">'+(p.reviewCount||0)+'</span></td><td><span class="badge '+(vs.length?'badge-a':'badge-gray')+'">'+vs.length+'</span></td><td><button class="btn btn-ghost btn-sm" onclick="openD(\''+p.id+'\')">View</button></td></tr>';}).join(''):'<tr><td colspan="9" style="text-align:center;color:var(--text3);padding:32px">No prospects. <span style="color:var(--accent);cursor:pointer" onclick="openAddP()">Add →</span></td></tr>';
+  g('tb-p').innerHTML=ps.length?ps.map(function(p){var vs=S.vis.filter(function(v){return v.prospectId===p.id;});var st='★'.repeat(Math.round(p.rating||0))+'☆'.repeat(5-Math.round(p.rating||0));return'<tr><td>'+casillaDe(p)+'</td><td><span style="cursor:pointer;color:#0E86B4" onclick="openD(\''+p.id+'\')">'+x(p.nombre)+'</span>'+marcaEmail(p.id)+marcaOrigen(p)+'</td><td><span class="badge badge-b">'+x(p.ciudad)+'</span></td><td class="mono">'+x(p.zipcode||'—')+'</td><td style="color:var(--text2)">'+x(p.doctores||'—')+'</td><td class="mono">'+x(p.telefono||'—')+'</td><td><span class="stars">'+st+'</span> <span style="font-size:13px;color:var(--text3)">'+(p.reviewCount||0)+'</span></td><td><span class="badge '+(vs.length?'badge-a':'badge-gray')+'">'+vs.length+'</span></td><td><button class="btn btn-ghost btn-sm" onclick="openD(\''+p.id+'\')">View</button></td></tr>';}).join(''):'<tr><td colspan="9" style="text-align:center;color:var(--text3);padding:32px">No prospects. <span style="color:var(--accent);cursor:pointer" onclick="openAddP()">Add →</span></td></tr>';
   // Mobile — cards with clickable phone links
   g('mob-p').innerHTML=ps.length?ps.map(function(p){
     var vs=S.vis.filter(function(v){return v.prospectId===p.id;});
@@ -1596,12 +1602,15 @@ function renderP(){
     }
     return'<div class="pcard" onclick="openD(\''+p.id+'\')">'
       +'<div class="pcard-name">'+x(p.nombre)+'</div>'
-      +'<div class="pcard-tags"><span class="badge badge-b">'+x(p.ciudad)+'</span>'+(p.zipcode?'<span class="badge badge-gray mono">'+x(p.zipcode)+'</span>':'')+'<span class="badge '+(vs.length?'badge-a':'badge-gray')+'">'+vs.length+' visita'+(vs.length!==1?'s':'')+'</span></div>'
+      +'<div class="pcard-tags"><span class="badge badge-b">'+x(p.ciudad)+'</span>'+marcaOrigen(p)+(p.zipcode?'<span class="badge badge-gray mono">'+x(p.zipcode)+'</span>':'')+'<span class="badge '+(vs.length?'badge-a':'badge-gray')+'">'+vs.length+' visita'+(vs.length!==1?'s':'')+'</span></div>'
       +'<div class="pcard-row"><span>'+x(p.doctores||'—')+'</span>'+(Number(p.reviewCount)>0?'<span><span class="stars">'+st+'</span> '+p.reviewCount+'</span>':'<span></span>')+'</div>'
       +phones
       +'</div>';
   }).join(''):'<div style="text-align:center;padding:32px;color:var(--text3)">No prospects. <span style="color:var(--accent);cursor:pointer" onclick="openAddP()">Add →</span></div>';
 }
+
+// Etiqueta del origen de la oficina (de dónde salió el prospecto).
+function marcaOrigen(p){var o=String(p.origen||'');if(!o)return'';return' <span class="badge '+(o==='Business card'?'badge-a':'badge-gray')+'" style="font-size:11px;margin-left:4px">'+x(o)+'</span>';}
 
 function renderCities(){
   g('cg').innerHTML=S.cities.map(function(c){var cnt=S.prosp.filter(function(p){return p.ciudad===c.nombre;}).length;return'<div class="city-card'+(S.selCity===c.nombre?' sel':'')+'" onclick="selC(\''+c.nombre+'\')">'+'<div class="city-count">'+cnt+'</div><div class="city-name">'+x(c.nombre)+'</div></div>';}).join('')||'<div style="color:var(--text3)">No cities.</div>';
@@ -1643,6 +1652,7 @@ function openD(id){
     ['Ph. Off. Manager',tel(p.telManager)],
     ['Front Desk',x(p.frontdesk||'—')],
     ['Google Reviews','<span class="stars">'+st+'</span> '+(p.rating||0)+' · '+(p.reviewCount||0)+' reviews'],
+    ['Source',x(p.origen||'—')],
     ['Added by',x(p.creadoPor||'—')],
     ['Notes',x(p.notas||'—')]
   ].map(function(i){return'<div class="detail-item"><div class="detail-lbl">'+i[0]+'</div><div class="detail-val">'+i[1]+'</div></div>';}).join('');
@@ -1673,6 +1683,7 @@ function openAddP(){
   ['fp-n','fp-t','fp-e','fp-d','fp-dc','fp-tdc','fp-m','fp-tm','fp-f','fp-no','fp-z'].forEach(function(id){g(id).value='';});
   g('fp-rc').value='';g('fp-r').value='';
   g('fp-c').value='';fillCityOpts();
+  g('fp-o').value='Manual';
   om('m-p');
 }
 function editCur(){
@@ -1683,6 +1694,7 @@ function editCur(){
   g('fp-m').value=p.manager||'';g('fp-tm').value=p.telManager||'';
   g('fp-f').value=p.frontdesk||'';g('fp-rc').value=p.reviewCount||'';g('fp-r').value=p.rating||'';g('fp-no').value=p.notas||'';
   g('fp-c').value=p.ciudad||'';fillCityOpts();
+  g('fp-o').value=p.origen||'';
   cm('m-d');om('m-p');
 }
 async function saveP(){
@@ -1703,7 +1715,7 @@ async function saveP(){
       manager:g('fp-m').value.trim(),telManager:g('fp-tm').value.trim(),
       frontdesk:g('fp-f').value.trim(),
       reviewCount:parseInt(g('fp-rc').value)||0,rating:parseFloat(g('fp-r').value)||0,
-      notas:g('fp-no').value.trim(),creadoPor:S.user.username,creadoEn:new Date().toISOString()
+      notas:g('fp-no').value.trim(),origen:g('fp-o').value,creadoPor:S.user.username,creadoEn:new Date().toISOString()
     };
     await apiCall('saveProspecto',{data:data});
     toast(S.editId?'Office updated ✓':'Office saved ✓');
